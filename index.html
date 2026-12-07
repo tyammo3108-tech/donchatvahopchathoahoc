@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Đơn Chất & Hợp Chất - Game Khoa Học Tự Nhiên 8</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Quicksand:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['"Quicksand"', 'sans-serif'] },
+                    colors: {
+                        bright: {
+                            bg: '#f0f9ff',
+                            primary: '#0284c7',
+                            secondary: '#f59e0b',
+                            accent: '#10b981',
+                            purple: '#8b5cf6',
+                            pink: '#ec4899'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background: linear-gradient(135deg, #e0f2fe 0%, #fef3c7 50%, #fce7f3 100%);
+            min-height: 100vh;
+            color: #1e293b;
+            overflow-x: hidden;
+        }
+        .screen { display: none; animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .screen.active { display: flex; }
+        
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.95) translateY(15px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+        .shake { animation: shake 0.4s ease-in-out; }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-8px); }
+        }
+        .floating { animation: float 3s ease-in-out infinite; }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(12px);
+            border: 3px solid #ffffff;
+            box-shadow: 0 15px 35px -5px rgba(14, 165, 233, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Drag & Drop Styles */
+        .drag-item {
+            cursor: grab;
+            transition: all 0.2s ease;
+            user-select: none;
+        }
+        .drag-item:active { cursor: grabbing; transform: scale(1.05); }
+        .drag-item.selected-tap {
+            ring: 4px;
+            ring-color: #f59e0b;
+            transform: scale(1.06);
+            background-color: #fef3c7;
+            border-color: #f59e0b;
+        }
+        .drop-zone {
+            transition: all 0.3s ease;
+            min-height: 240px;
+        }
+        .drop-zone.drag-over {
+            transform: scale(1.02);
+            background-color: rgba(255, 255, 255, 0.95);
+            border-style: solid;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #e0f2fe; }
+        ::-webkit-scrollbar-thumb { background: #38bdf8; border-radius: 10px; }
+    </style>
+</head>
+<body class="flex flex-col">
+
+    <!-- Top Bar (Hiển thị khi vào game) -->
+    <header id="top-bar" class="hidden sticky top-0 z-40 bg-white/90 backdrop-blur-md shadow-md border-b-2 border-sky-200">
+        <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
+            <div class="flex items-center gap-3">
+                <button onclick="confirmGoHome()" class="bg-sky-100 hover:bg-sky-200 text-sky-700 font-bold px-3 py-2 rounded-xl transition flex items-center gap-2 text-sm">
+                    <i class="fa-solid fa-house"></i> <span class="hidden sm:inline">Trang chủ</span>
+                </button>
+                <div class="bg-amber-100 text-amber-800 px-4 py-1.5 rounded-xl font-extrabold text-sm md:text-base border border-amber-300 flex items-center gap-2">
+                    <i class="fa-solid fa-users text-amber-600"></i> <span id="hud-team">Nhóm 1</span>
+                </div>
+            </div>
+
+            <!-- Đồng hồ đếm ngược 5 phút -->
+            <div id="timer-box" class="bg-gradient-to-r from-rose-500 to-orange-500 text-white px-5 py-1.5 rounded-2xl font-black text-lg md:text-xl shadow-md flex items-center gap-2 tracking-wider">
+                <i class="fa-solid fa-stopwatch animate-pulse"></i>
+                <span id="hud-timer">05:00</span>
+            </div>
+
+            <div class="flex items-center gap-3">
+                <div class="bg-emerald-100 text-emerald-800 px-4 py-1.5 rounded-xl font-extrabold text-base md:text-lg border border-emerald-300 flex items-center gap-2">
+                    <i class="fa-solid fa-star text-amber-500 text-xl"></i>
+                    <span id="hud-score">0</span> <span class="text-xs font-bold">điểm</span>
+                </div>
+                <button onclick="toggleAudio()" id="btn-audio" class="w-10 h-10 rounded-xl bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-sky-600 text-lg transition" title="Bật/Tắt Âm thanh">
+                    <i class="fa-solid fa-volume-high"></i>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow flex flex-col justify-center items-center p-4 md:p-6 w-full max-w-6xl mx-auto">
+
+        <!-- ================= MÀN HÌNH 1: TRANG CHỦ ================= -->
+        <div id="screen-home" class="screen active flex-col items-center w-full max-w-3xl text-center">
+            <div class="glass-card rounded-3xl p-8 md:p-12 w-full relative overflow-hidden">
+                <!-- Trang trí bong bóng hóa học -->
+                <div class="absolute -top-10 -left-10 w-32 h-32 bg-sky-300/30 rounded-full blur-xl pointer-events-none"></div>
+                <div class="absolute -bottom-10 -right-10 w-40 h-40 bg-amber-300/30 rounded-full blur-xl pointer-events-none"></div>
+
+                <div class="inline-flex items-center justify-center w-24 h-24 rounded-3xl bg-gradient-to-tr from-sky-500 to-teal-400 text-white text-5xl shadow-lg mb-6 floating">
+                    <i class="fa-solid fa-atom"></i>
+                </div>
+
+                <span class="inline-block bg-amber-100 text-amber-700 font-extrabold px-4 py-1 rounded-full text-sm mb-3 border border-amber-300">
+                    KHOA HỌC TỰ NHIÊN 8
+                </span>
+                
+                <h1 class="text-4xl md:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-sky-600 via-purple-600 to-pink-600 mb-4 leading-tight">
+                    ĐƠN CHẤT & HỢP CHẤT
+                </h1>
+                
+                <p class="text-slate-600 text-lg font-semibold mb-8 max-w-xl mx-auto">
+                    Chinh phục 6 câu đố thông thái và vượt qua thử thách liên hoàn 3 chặng trong 5 phút để giành ngôi vị quán quân!
+                </p>
+
+                <div class="max-w-sm mx-auto mb-8">
+                    <label class="block text-left text-sm font-extrabold text-slate-700 mb-2 ml-1">
+                        <i class="fa-solid fa-pen-nib text-sky-500 mr-1"></i> Nhập tên nhóm / tên của em:
+                    </label>
+                    <input type="text" id="input-team-name" placeholder="Ví dụ: Nhóm Hạt Nhân, Nhóm Oxygen..." class="w-full px-5 py-3.5 rounded-2xl border-2 border-sky-200 focus:border-sky-500 focus:outline-none text-lg font-bold text-slate-800 bg-white shadow-inner text-center">
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-xl mx-auto mb-6">
+                    <button onclick="openRiddlesScreen()" class="bg-gradient-to-r from-purple-500 to-pink-500 hover:from-purple-600 hover:to-pink-600 text-white font-extrabold py-4 px-6 rounded-2xl shadow-lg transform transition hover:-translate-y-1 active:scale-95 text-lg flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-wand-magic-sparkles text-xl"></i> GÓC THÔNG THÁI (6 CÂU ĐỐ)
+                    </button>
+                    <button onclick="startMainGame()" class="bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-600 hover:to-emerald-600 text-white font-extrabold py-4 px-6 rounded-2xl shadow-lg transform transition hover:-translate-y-1 active:scale-95 text-lg flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-play text-xl"></i> ĐUA 3 CHẶNG (5 PHÚT)
+                    </button>
+                </div>
+
+                <button onclick="showLeaderboard()" class="text-sky-700 hover:text-sky-900 font-extrabold text-base underline decoration-2 underline-offset-4 flex items-center justify-center gap-2 mx-auto mt-2">
+                    <i class="fa-solid fa-trophy text-amber-500"></i> Xem Bảng Xếp Hạng Các Nhóm
+                </button>
+            </div>
+        </div>
+
+        <!-- ================= MÀN HÌNH 2: GÓC THÔNG THÁI (6 CÂU ĐỐ) ================= -->
+        <div id="screen-riddles" class="screen flex-col w-full max-w-4xl">
+            <div class="glass-card rounded-3xl p-6 md:p-8 w-full">
+                <div class="flex flex-wrap justify-between items-center gap-4 border-b-2 border-purple-100 pb-4 mb-6">
+                    <div>
+                        <span class="bg-purple-100 text-purple-700 text-xs font-extrabold px-3 py-1 rounded-full">HOẠT ĐỘNG KHỞI ĐỘNG</span>
+                        <h2 class="text-2xl md:text-3xl font-black text-purple-800 mt-1">
+                            <i class="fa-solid fa-brain text-pink-500 mr-2"></i>Góc Thông Thái Cùng AI
+                        </h2>
+                    </div>
+                    <button onclick="goHome()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-4 py-2 rounded-xl transition">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> Quay lại
+                    </button>
+                </div>
+
+                <p class="text-slate-600 font-semibold mb-6 bg-purple-50 p-4 rounded-2xl border border-purple-200 text-sm md:text-base">
+                    <i class="fa-solid fa-lightbulb text-amber-500 mr-2"></i>
+                    <strong>Cách chơi:</strong> Đọc kỹ từng câu đố thơ bên dưới, thảo luận nhóm để gọi tên chất và phân loại xem đó là <strong>Đơn chất</strong> hay <strong>Hợp chất</strong>. Sau đó bấm <em>"Xem đáp án"</em> để kiểm tra!
+                </p>
+
+                <div id="riddles-grid" class="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
+                    <!-- JS Render 6 câu đố -->
+                </div>
+
+                <div class="text-center pt-4 border-t-2 border-purple-100">
+                    <button onclick="startMainGame()" class="bg-gradient-to-r from-sky-500 to-emerald-500 hover:from-sky-600 hover:to-emerald-600 text-white font-black py-4 px-10 rounded-2xl shadow-xl transform transition hover:scale-105 text-lg">
+                        SẴN SÀNG VÀO GAME LIÊN HOÀN 3 CHẶNG <i class="fa-solid fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= MÀN HÌNH 3: CHẶNG 1 - KÉO THẢ PHÂN LOẠI ================= -->
+        <div id="screen-stage-1" class="screen flex-col w-full">
+            <div class="glass-card rounded-3xl p-6 md:p-8 w-full">
+                <!-- Thanh tiến trình 3 chặng -->
+                <div class="flex items-center justify-center gap-2 md:gap-4 mb-6">
+                    <div class="bg-sky-500 text-white font-extrabold px-4 py-1.5 rounded-full text-sm shadow">Chặng 1: Phân loại</div>
+                    <div class="w-8 h-1 bg-slate-200 rounded"></div>
+                    <div class="bg-slate-200 text-slate-500 font-bold px-4 py-1.5 rounded-full text-sm">Chặng 2: Đúng/Sai</div>
+                    <div class="w-8 h-1 bg-slate-200 rounded"></div>
+                    <div class="bg-slate-200 text-slate-500 font-bold px-4 py-1.5 rounded-full text-sm">Chặng 3: Ghép nối</div>
+                </div>
+
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl md:text-3xl font-black text-sky-800">CHẶNG 1: KÉO THẢ PHÂN LOẠI CHẤT</h2>
+                    <p class="text-slate-600 font-semibold mt-1">
+                        Kéo thả (hoặc <strong>chạm vào thẻ chất</strong> rồi chạm vào ô nhóm) để phân loại 10 chất sau (Tối đa 10 điểm).
+                    </p>
+                </div>
+
+                <!-- Kho thẻ chất -->
+                <div class="bg-slate-100/80 p-4 rounded-2xl border-2 border-dashed border-slate-300 mb-6 min-h-[90px]">
+                    <div id="s1-pool" class="flex flex-wrap justify-center gap-3">
+                        <!-- JS Render 10 thẻ -->
+                    </div>
+                </div>
+
+                <!-- 2 Khu vực thả -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <!-- Cột Đơn Chất -->
+                    <div id="zone-don-chat" onclick="handleZoneTap('don-chat')" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="handleDrop(event, 'don-chat')" class="drop-zone bg-sky-50/90 border-4 border-dashed border-sky-400 rounded-3xl p-5 flex flex-col">
+                        <div class="bg-sky-500 text-white font-black text-xl py-2.5 px-4 rounded-2xl text-center shadow mb-4 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-cube"></i> ĐƠN CHẤT
+                        </div>
+                        <div id="list-don-chat" class="flex flex-wrap gap-2.5 flex-grow content-start"></div>
+                    </div>
+
+                    <!-- Cột Hợp Chất -->
+                    <div id="zone-hop-chat" onclick="handleZoneTap('hop-chat')" ondragover="allowDrop(event)" ondragleave="leaveDrop(event)" ondrop="handleDrop(event, 'hop-chat')" class="drop-zone bg-amber-50/90 border-4 border-dashed border-amber-400 rounded-3xl p-5 flex flex-col">
+                        <div class="bg-amber-500 text-white font-black text-xl py-2.5 px-4 rounded-2xl text-center shadow mb-4 flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-cubes"></i> HỢP CHẤT
+                        </div>
+                        <div id="list-hop-chat" class="flex flex-wrap gap-2.5 flex-grow content-start"></div>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="resetStage1()" class="bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold py-3.5 px-6 rounded-2xl transition">
+                        <i class="fa-solid fa-rotate-left mr-1"></i> Xếp lại
+                    </button>
+                    <button id="btn-check-s1" onclick="checkStage1()" class="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-black py-3.5 px-10 rounded-2xl shadow-lg transform transition hover:scale-105 text-lg">
+                        <i class="fa-solid fa-check-double mr-2"></i> KIỂM TRA CHẶNG 1
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= MÀN HÌNH 4: CHẶNG 2 - NHẬN ĐỊNH ĐÚNG / SAI ================= -->
+        <div id="screen-stage-2" class="screen flex-col w-full max-w-4xl">
+            <div class="glass-card rounded-3xl p-6 md:p-8 w-full">
+                <!-- Thanh tiến trình -->
+                <div class="flex items-center justify-center gap-2 md:gap-4 mb-6">
+                    <div class="bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-full text-sm"><i class="fa-solid fa-check mr-1"></i>Chặng 1</div>
+                    <div class="w-8 h-1 bg-emerald-400 rounded"></div>
+                    <div class="bg-amber-500 text-white font-extrabold px-4 py-1.5 rounded-full text-sm shadow">Chặng 2: Đúng/Sai</div>
+                    <div class="w-8 h-1 bg-slate-200 rounded"></div>
+                    <div class="bg-slate-200 text-slate-500 font-bold px-4 py-1.5 rounded-full text-sm">Chặng 3: Ghép nối</div>
+                </div>
+
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl md:text-3xl font-black text-amber-700">CHẶNG 2: THỬ THÁCH ĐÚNG / SAI</h2>
+                    <p class="text-slate-600 font-semibold mt-1">
+                        Em hãy tích chọn <strong>Đ (Đúng)</strong> hoặc <strong>S (Sai)</strong> cho 10 nhận định khoa học dưới đây (10 điểm).
+                    </p>
+                </div>
+
+                <div id="s2-list" class="space-y-3 mb-8">
+                    <!-- JS Render 10 nhận định -->
+                </div>
+
+                <div class="text-center">
+                    <button id="btn-check-s2" onclick="checkStage2()" class="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-white font-black py-4 px-10 rounded-2xl shadow-lg transform transition hover:scale-105 text-lg">
+                        <i class="fa-solid fa-clipboard-check mr-2"></i> NỘP BÀI CHẶNG 2
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= MÀN HÌNH 5: CHẶNG 3 - GHÉP NỐI TỪ KHÓA ================= -->
+        <div id="screen-stage-3" class="screen flex-col w-full max-w-5xl">
+            <div class="glass-card rounded-3xl p-6 md:p-8 w-full">
+                <!-- Thanh tiến trình -->
+                <div class="flex items-center justify-center gap-2 md:gap-4 mb-6">
+                    <div class="bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-full text-sm"><i class="fa-solid fa-check mr-1"></i>Chặng 1</div>
+                    <div class="w-8 h-1 bg-emerald-400 rounded"></div>
+                    <div class="bg-emerald-500 text-white font-bold px-4 py-1.5 rounded-full text-sm"><i class="fa-solid fa-check mr-1"></i>Chặng 2</div>
+                    <div class="w-8 h-1 bg-emerald-400 rounded"></div>
+                    <div class="bg-purple-600 text-white font-extrabold px-4 py-1.5 rounded-full text-sm shadow">Chặng 3: Giải mã từ khóa</div>
+                </div>
+
+                <div class="text-center mb-6">
+                    <h2 class="text-2xl md:text-3xl font-black text-purple-800">CHẶNG 3: GHÉP NỐI ỨNG DỤNG & TÌM TỪ KHÓA</h2>
+                    <p class="text-slate-600 font-semibold mt-1">
+                        Chọn thông tin tương ứng ở <strong>Cột B</strong> để ghép với <strong>Cột A</strong>. Ghép đúng hết sẽ mở khóa từ khóa bí mật!
+                    </p>
+                </div>
+
+                <div id="s3-pairs" class="space-y-4 mb-8">
+                    <!-- JS Render 6 cặp ghép -->
+                </div>
+
+                <!-- Khung hiển thị từ khóa bí mật khi hoàn thành -->
+                <div id="secret-keyword-box" class="hidden bg-gradient-to-r from-amber-100 via-yellow-100 to-amber-100 border-4 border-amber-400 rounded-3xl p-6 text-center mb-6 shadow-inner">
+                    <p class="text-amber-800 font-extrabold text-sm uppercase tracking-widest mb-2">
+                        <i class="fa-solid fa-key text-amber-600 mr-1"></i> CHÚC MỪNG! TỪ KHÓA BÍ MẬT CỦA CHÚNG TA LÀ:
+                    </p>
+                    <div class="flex flex-wrap justify-center gap-2 my-3" id="keyword-letters">
+                        <!-- HIỂU BIẾT -->
+                    </div>
+                </div>
+
+                <div class="text-center">
+                    <button id="btn-check-s3" onclick="checkStage3()" class="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white font-black py-4 px-10 rounded-2xl shadow-lg transform transition hover:scale-105 text-lg">
+                        <i class="fa-solid fa-unlock-keyhole mr-2"></i> KIỂM TRA & GIẢI MÃ TỪ KHÓA
+                    </button>
+                    <button id="btn-finish-game" onclick="finishGame()" class="hidden bg-gradient-to-r from-emerald-500 to-teal-600 hover:from-emerald-600 hover:to-teal-700 text-white font-black py-4 px-12 rounded-2xl shadow-xl transform transition hover:scale-105 text-xl">
+                        <i class="fa-solid fa-flag-checkered mr-2"></i> HOÀN THÀNH & XEM XẾP HẠNG
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ================= MÀN HÌNH 6: BẢNG XẾP HẠNG & TỔNG KẾT ================= -->
+        <div id="screen-leaderboard" class="screen flex-col w-full max-w-4xl">
+            <div class="glass-card rounded-3xl p-6 md:p-10 w-full text-center">
+                <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-amber-100 text-amber-500 text-4xl mb-4 shadow-md">
+                    <i class="fa-solid fa-trophy"></i>
+                </div>
+                <h2 class="text-3xl md:text-4xl font-black text-slate-800 mb-2">BẢNG XẾP HẠNG & KẾT QUẢ</h2>
+                <p id="end-subtitle" class="text-slate-600 font-semibold mb-6">Thành tích thi đua của các nhóm trong lớp</p>
+
+                <!-- Kết quả lượt vừa chơi (nếu có) -->
+                <div id="current-run-summary" class="hidden bg-gradient-to-r from-sky-50 to-emerald-50 border-2 border-sky-300 rounded-2xl p-6 mb-8">
+                    <h3 class="text-xl font-black text-sky-800 mb-3">Kết quả của <span id="res-team-name" class="text-pink-600">Nhóm 1</span></h3>
+                    <div class="grid grid-cols-2 sm:grid-cols-3 gap-4">
+                        <div class="bg-white p-4 rounded-xl shadow-sm">
+                            <span class="text-xs font-bold text-slate-400 block">TỔNG ĐIỂM</span>
+                            <span id="res-score" class="text-3xl font-black text-emerald-600">0</span>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm">
+                            <span class="text-xs font-bold text-slate-400 block">THỜI GIAN LÀM BÀI</span>
+                            <span id="res-time" class="text-3xl font-black text-sky-600">00:00</span>
+                        </div>
+                        <div class="bg-white p-4 rounded-xl shadow-sm col-span-2 sm:col-span-1">
+                            <span class="text-xs font-bold text-slate-400 block">DANH HIỆU</span>
+                            <span id="res-rank-title" class="text-lg font-black text-amber-500 mt-1 block">Nhà Hóa Học Tài Ba</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Bảng xếp hạng các nhóm -->
+                <div class="overflow-x-auto bg-white rounded-2xl border border-slate-200 shadow-sm mb-8">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-sky-500 text-white text-sm uppercase">
+                                <th class="py-3.5 px-4 text-center w-16">Hạng</th>
+                                <th class="py-3.5 px-4">Tên Nhóm / Học Sinh</th>
+                                <th class="py-3.5 px-4 text-center">Điểm Số</th>
+                                <th class="py-3.5 px-4 text-center">Thời Gian</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaderboard-body" class="divide-y divide-slate-100 font-bold text-slate-700">
+                            <!-- JS Render -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="flex flex-wrap justify-center gap-4">
+                    <button onclick="goHome()" class="bg-gradient-to-r from-sky-500 to-blue-600 hover:from-sky-600 hover:to-blue-700 text-white font-extrabold py-3.5 px-8 rounded-2xl shadow-lg transition transform hover:scale-105">
+                        <i class="fa-solid fa-rotate-right mr-2"></i> LƯỢT CHƠI MỚI (NHÓM TIẾP THEO)
+                    </button>
+                    <button onclick="clearLeaderboard()" class="bg-slate-200 hover:bg-slate-300 text-slate-600 font-bold py-3.5 px-5 rounded-2xl text-sm transition">
+                        <i class="fa-solid fa-trash-can mr-1"></i> Xóa bảng điểm
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- ================= MODAL CÂU HỎI PHỤ CHUYỂN CHẶNG ================= -->
+    <div id="gate-modal" class="fixed inset-0 bg-slate-900/75 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-3xl p-6 md:p-8 max-w-lg w-full shadow-2xl border-4 border-amber-400 text-center transform transition-all" id="gate-box">
+            <div class="w-16 h-16 bg-amber-100 text-amber-500 rounded-2xl flex items-center justify-center text-3xl mx-auto mb-4">
+                <i class="fa-solid fa-key"></i>
+            </div>
+            <span class="bg-amber-100 text-amber-800 text-xs font-extrabold px-3 py-1 rounded-full">CÂU HỎI MỞ KHÓA CHẶNG TIẾP THEO</span>
+            <h3 id="gate-question" class="text-xl md:text-2xl font-black text-slate-800 mt-3 mb-5">Câu hỏi phụ?</h3>
+            
+            <div id="gate-options" class="grid grid-cols-1 gap-3 mb-4">
+                <!-- JS Render các nút chọn -->
+            </div>
+            <p id="gate-feedback" class="text-sm font-bold hidden mt-2"></p>
+        </div>
+    </div>
+
+    <!-- ================= MODAL THÔNG BÁO CHUNG ================= -->
+    <div id="alert-modal" class="fixed inset-0 bg-slate-900/70 backdrop-blur-sm z-50 flex items-center justify-center hidden p-4">
+        <div class="bg-white rounded-3xl p-6 md:p-8 max-w-md w-full shadow-2xl text-center border-2 border-sky-200">
+            <div id="alert-icon" class="text-5xl mb-3"></div>
+            <h3 id="alert-title" class="text-2xl font-black text-slate-800 mb-2">Thông báo</h3>
+            <p id="alert-msg" class="text-slate-600 font-semibold mb-6"></p>
+            <button onclick="closeAlert()" class="bg-sky-500 hover:bg-sky-600 text-white font-extrabold py-3 px-8 rounded-2xl shadow-md transition">
+                ĐÃ HIỂU
+            </button>
+        </div>
+    </div>
+
+    <!-- Canvas Pháo Hoa -->
+    <canvas id="confetti-canvas" class="fixed inset-0 pointer-events-none z-[100] w-full h-full"></canvas>
+
+    <script>
+        // ================= 1. DỮ LIỆU GAME TỪ TÀI LIỆU KHTN 8 =================
+        const riddlesData = [
+            {
+                num: 1,
+                poem: "Dây điện tôi vẫn góp công,\nDẫn dòng rất tốt, sắc hồng ánh lên.\nChuông, tượng cũng có mặt tên,\nĐố em đơn chất gọi tên là gì?",
+                name: "Đồng (Cu)",
+                type: "Đơn chất",
+                explain: "Được tạo nên từ 1 nguyên tố hóa học là Copper (Cu)."
+            },
+            {
+                num: 2,
+                poem: "Lấp la lấp lánh sáng ngời,\nNhẫn, dây trang sức bao người thích mê.\nBền lâu chẳng dễ tái tê,\nĐố em kim loại ấy thì tên chi?",
+                name: "Vàng (Au)",
+                type: "Đơn chất",
+                explain: "Được tạo nên từ 1 nguyên tố hóa học là Gold (Au)."
+            },
+            {
+                num: 3,
+                poem: "Không màu, chẳng thấy bằng tay,\nMà người vẫn thở đêm ngày nhờ tôi.\nBệnh nhân thiếu khí bồi hồi,\nBình tôi tiếp sức, đoán tôi chất gì?",
+                name: "Oxygen (O₂)",
+                type: "Đơn chất",
+                explain: "Tuy phân tử có 2 nguyên tử nhưng chỉ tạo nên từ 1 nguyên tố Oxygen (O)."
+            },
+            {
+                num: 4,
+                poem: "Ruột chì viết chữ hằng ngày,\nThan đen nhóm bếp cũng đầy bóng tôi.\nKim cương lấp lánh sáng ngời,\nCùng chung nguyên tố, đố tôi tên gì?",
+                name: "Carbon (C)",
+                type: "Đơn chất",
+                explain: "Than chì và kim cương đều tạo nên từ 1 nguyên tố Carbon (C)."
+            },
+            {
+                num: 5,
+                poem: "Nước hồ muốn sạch trong veo,\nCó tôi diệt khuẩn, chẳng theo vi trùng.\nKhí vàng lục, độc vô cùng,\nĐố em tên gọi của tôi là gì?",
+                name: "Chlorine (Cl₂)",
+                type: "Đơn chất",
+                explain: "Được tạo nên từ 1 nguyên tố hóa học là Chlorine (Cl)."
+            },
+            {
+                num: 6,
+                poem: "Không màu, không vị, trong veo,\nTừ trên trời xuống, chảy theo suối nguồn.\nGiúp cây xanh lá trong vườn,\nGiúp người hết khát, bạn thường uống đây.",
+                name: "Nước (H₂O)",
+                type: "Hợp chất",
+                explain: "Được tạo nên từ 2 nguyên tố hóa học là Hydrogen (H) và Oxygen (O)."
+            }
+        ];
+
+        const stage1Items = [
+            { id: 's1_1', text: 'Đồng (Copper)', group: 'don-chat' },
+            { id: 's1_2', text: 'Nước (H₂O)', group: 'hop-chat' },
+            { id: 's1_3', text: 'Carbon', group: 'don-chat' },
+            { id: 's1_4', text: 'Muối ăn (NaCl)', group: 'hop-chat' },
+            { id: 's1_5', text: 'Khí hydrogen (H₂)', group: 'don-chat' },
+            { id: 's1_6', text: 'Khí carbon dioxide (CO₂)', group: 'hop-chat' },
+            { id: 's1_7', text: 'Khí oxygen (O₂)', group: 'don-chat' },
+            { id: 's1_8', text: 'Đá vôi (CaCO₃)', group: 'hop-chat' },
+            { id: 's1_9', text: 'Nhôm (Aluminium)', group: 'don-chat' },
+            { id: 's1_10', text: 'Glucose (C₆H₁₂O₆)', group: 'hop-chat' }
+        ];
+
+        const stage2Statements = [
+            { id: 1, text: "Đơn chất là những chất được tạo nên từ 1 nguyên tố hóa học.", ans: true },
+            { id: 2, text: "Đơn chất chỉ gồm 2 loại là kim loại và phi kim.", ans: false },
+            { id: 3, text: "Hợp chất là những chất chỉ được tạo nên từ 2 nguyên tố hóa học.", ans: false },
+            { id: 4, text: "Các khí hiếm đều tồn tại ở thể khí.", ans: true },
+            { id: 5, text: "Có hợp chất vô cơ và hợp chất hữu cơ.", ans: true },
+            { id: 6, text: "Số lượng các đơn chất và hợp chất là bằng nhau.", ans: false },
+            { id: 7, text: "Số lượng nguyên tử các nguyên tố trong một hợp chất, theo đúng tỉ lệ và trật tự nhất định.", ans: true },
+            { id: 8, text: "Muối ăn tạo bởi 2 nguyên tố Na và Cl thì được gọi là hợp chất.", ans: true },
+            { id: 9, text: "Khí oxygen tạo bởi 2 nguyên tử Oxygen thì được gọi là hợp chất.", ans: false },
+            { id: 10, text: "Giấm ăn tạo bởi 3 nguyên tố hóa học: C, H, O thì là hợp chất.", ans: true }
+        ];
+
+        const stage3Pairs = [
+            { id: 1, left: "Đồng là đơn chất dùng làm", rightId: "opt_H", rightText: "Lõi dây điện, đúc tượng…", letter: "H" },
+            { id: 2, left: "Hợp chất phức tạp như protein có vai trò", rightId: "opt_I1", rightText: "Cấu tạo, duy trì và phát triển cơ thể", letter: "I" },
+            { id: 3, left: "Đơn chất phân loại thành", rightId: "opt_E", rightText: "Kim loại, phi kim, khí hiếm", letter: "E" },
+            { id: 4, left: "Hợp chất có thể chia thành", rightId: "opt_U", rightText: "Hợp chất vô cơ, hợp chất hữu cơ", letter: "U" },
+            { id: 5, left: "Đơn chất hydrogen có thể làm", rightId: "opt_B", rightText: "Nhiên liệu hydrogen", letter: "B" },
+            { id: 6, left: "Glucose (C₆H₁₂O₆) là hợp chất, cung cấp", rightId: "opt_I2", rightText: "Năng lượng cho cơ thể người", letter: "I" }
+        ];
+
+        // ================= 2. TRẠNG THÁI & ÂM THANH & PHÁO HOA =================
+        let state = {
+            teamName: "Nhóm 1",
+            score: 0,
+            timeLeft: 300, // 5 phút = 300 giây
+            timerInterval: null,
+            isPlaying: false,
+            selectedTapItem: null,
+            s1Checked: false,
+            s2Checked: false,
+            s3Checked: false
+        };
+
+        let leaderboard = [];
+
+        // Web Audio API (Âm thanh sống động không cần file ngoài)
+        let audioCtx = null;
+        let isMuted = false;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        document.addEventListener('click', () => { if (!isMuted) initAudio(); }, { once: true });
+
+        function toggleAudio() {
+            isMuted = !isMuted;
+            const btn = document.getElementById('btn-audio');
+            if (isMuted) {
+                btn.innerHTML = '<i class="fa-solid fa-volume-xmark text-rose-500"></i>';
+            } else {
+                btn.innerHTML = '<i class="fa-solid fa-volume-high text-sky-600"></i>';
+                initAudio();
+                playNote(523.25, 'sine', 0.1, 0.1);
+            }
+        }
+
+        function playNote(freq, type, duration, vol = 0.12, delay = 0) {
+            if (isMuted || !audioCtx) return;
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = type;
+                osc.frequency.setValueAtTime(freq, audioCtx.currentTime + delay);
+                gain.gain.setValueAtTime(vol, audioCtx.currentTime + delay);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + delay + duration);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(audioCtx.currentTime + delay);
+                osc.stop(audioCtx.currentTime + delay + duration);
+            } catch (e) {}
+        }
+
+        function sfxClick() { playNote(650, 'sine', 0.08, 0.08); }
+        function sfxCorrect() {
+            playNote(523.25, 'triangle', 0.12, 0.15, 0);
+            playNote(659.25, 'triangle', 0.12, 0.15, 0.1);
+            playNote(783.99, 'triangle', 0.25, 0.15, 0.2);
+        }
+        function sfxWrong() {
+            playNote(220, 'sawtooth', 0.18, 0.1, 0);
+            playNote(180, 'sawtooth', 0.25, 0.1, 0.15);
+        }
+        function sfxVictory() {
+            const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
+            notes.forEach((n, i) => playNote(n, 'triangle', 0.18, 0.15, i * 0.12));
+        }
+
+        // Pháo hoa giấy
+        const canvas = document.getElementById('confetti-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+        let animId = null;
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        function launchConfetti(count = 70) {
+            const colors = ['#0284c7', '#f59e0b', '#10b981', '#ec4899', '#8b5cf6', '#facc15'];
+            for (let i = 0; i < count; i++) {
+                particles.push({
+                    x: canvas.width / 2 + (Math.random() - 0.5) * 200,
+                    y: canvas.height / 2,
+                    vx: (Math.random() - 0.5) * 16,
+                    vy: (Math.random() - 0.8) * 16,
+                    size: Math.random() * 8 + 4,
+                    color: colors[Math.floor(Math.random() * colors.length)],
+                    rot: Math.random() * 360,
+                    vRot: (Math.random() - 0.5) * 12,
+                    life: 80 + Math.random() * 40
+                });
+            }
+            if (!animId) renderConfetti();
+        }
+
+        function renderConfetti() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx;
+                p.y += p.vy;
+                p.vy += 0.35;
+                p.rot += p.vRot;
+                p.life--;
+
+                ctx.save();
+                ctx.translate(p.x, p.y);
+                ctx.rotate((p.rot * Math.PI) / 180);
+                ctx.fillStyle = p.color;
+                ctx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+                ctx.restore();
+
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+            if (particles.length > 0) {
+                animId = requestAnimationFrame(renderConfetti);
+            } else {
+                animId = null;
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+            }
+        }
+
+        // ================= 3. ĐIỀU HƯỚNG & ĐỒNG HỒ =================
+        function showScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function goHome() {
+            sfxClick();
+            stopTimer();
+            document.getElementById('top-bar').classList.add('hidden');
+            showScreen('screen-home');
+        }
+
+        function confirmGoHome() {
+            goHome();
+        }
+
+        function addScore(pts) {
+            state.score += pts;
+            const el = document.getElementById('hud-score');
+            el.innerText = state.score;
+            el.parentElement.classList.add('scale-110', 'bg-emerald-200');
+            setTimeout(() => el.parentElement.classList.remove('scale-110', 'bg-emerald-200'), 300);
+        }
+
+        function startTimer() {
+            stopTimer();
+            state.timeLeft = 300; // 5 phút
+            updateTimerDisplay();
+            state.timerInterval = setInterval(() => {
+                state.timeLeft--;
+                updateTimerDisplay();
+                if (state.timeLeft <= 30) {
+                    document.getElementById('timer-box').classList.add('animate-bounce');
+                }
+                if (state.timeLeft <= 0) {
+                    stopTimer();
+                    showAlert("HẾT GIỜ!", "Đã hết 5 phút làm bài. Hệ thống sẽ ghi nhận điểm hiện tại của nhóm em!", "⏰", () => {
+                        finishGame(true);
+                    });
+                }
+            }, 1000);
+        }
+
+        function stopTimer() {
+            if (state.timerInterval) clearInterval(state.timerInterval);
+            document.getElementById('timer-box').classList.remove('animate-bounce');
+        }
+
+        function updateTimerDisplay() {
+            const m = Math.floor(state.timeLeft / 60).toString().padStart(2, '0');
+            const s = (state.timeLeft % 60).toString().padStart(2, '0');
+            document.getElementById('hud-timer').innerText = `${m}:${s}`;
+        }
+
+        function formatSeconds(sec) {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m} phút ${s} giây`;
+        }
+
+        // ================= 4. GÓC THÔNG THÁI (6 CÂU ĐỐ) =================
+        function openRiddlesScreen() {
+            sfxClick();
+            const grid = document.getElementById('riddles-grid');
+            grid.innerHTML = '';
+
+            riddlesData.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-2xl p-5 border-2 border-purple-200 shadow-sm flex flex-col justify-between";
+                card.innerHTML = `
+                    <div>
+                        <div class="flex justify-between items-center mb-3">
+                            <span class="bg-gradient-to-r from-purple-500 to-pink-500 text-white font-extrabold px-3 py-1 rounded-xl text-sm">Câu đố ${item.num}</span>
+                            <i class="fa-solid fa-sparkles text-amber-400"></i>
+                        </div>
+                        <p class="whitespace-pre-line font-bold text-slate-700 text-base leading-relaxed mb-4 bg-slate-50 p-3.5 rounded-xl border border-slate-100">${item.poem}</p>
+                    </div>
+                    <div>
+                        <button onclick="revealRiddle(${item.num}, this)" class="w-full bg-purple-100 hover:bg-purple-200 text-purple-800 font-extrabold py-2.5 px-4 rounded-xl transition text-sm">
+                            <i class="fa-solid fa-eye mr-1"></i> Xem đáp án & Phân loại
+                        </button>
+                        <div id="riddle-ans-${item.num}" class="hidden mt-3 p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-sm">
+                            <p class="font-black text-emerald-800 text-base">${item.name} — <span class="text-pink-600">${item.type}</span></p>
+                            <p class="text-slate-600 font-semibold mt-1">${item.explain}</p>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+
+            showScreen('screen-riddles');
+        }
+
+        function revealRiddle(num, btn) {
+            sfxCorrect();
+            btn.classList.add('hidden');
+            document.getElementById(`riddle-ans-${num}`).classList.remove('hidden');
+        }
+
+        // ================= 5. CHẶNG 1: KÉO THẢ PHÂN LOẠI =================
+        function startMainGame() {
+            sfxClick();
+            const inputName = document.getElementById('input-team-name').value.trim();
+            state.teamName = inputName || `Nhóm ${leaderboard.length + 1}`;
+            state.score = 0;
+            state.isPlaying = true;
+            state.s1Checked = false;
+            state.s2Checked = false;
+            state.s3Checked = false;
+            state.selectedTapItem = null;
+
+            document.getElementById('hud-team').innerText = state.teamName;
+            document.getElementById('hud-score').innerText = "0";
+            document.getElementById('top-bar').classList.remove('hidden');
+
+            initStage1();
+            showScreen('screen-stage-1');
+            startTimer();
+        }
+
+        function initStage1() {
+            const pool = document.getElementById('s1-pool');
+            pool.innerHTML = '';
+            document.getElementById('list-don-chat').innerHTML = '';
+            document.getElementById('list-hop-chat').innerHTML = '';
+            state.selectedTapItem = null;
+
+            const btnCheck = document.getElementById('btn-check-s1');
+            btnCheck.disabled = false;
+            btnCheck.classList.remove('opacity-50');
+
+            // Xáo trộn 10 thẻ chất
+            const shuffled = [...stage1Items].sort(() => Math.random() - 0.5);
+            shuffled.forEach(item => {
+                const tag = document.createElement('div');
+                tag.id = item.id;
+                tag.draggable = true;
+                tag.dataset.group = item.group;
+                tag.className = "drag-item bg-white border-2 border-sky-300 text-slate-800 font-extrabold px-4 py-2.5 rounded-2xl shadow-sm text-base flex items-center gap-2";
+                tag.innerHTML = `<i class="fa-solid fa-flask text-sky-500 text-xs"></i> <span>${item.text}</span>`;
+
+                // Drag events
+                tag.addEventListener('dragstart', (e) => {
+                    if (state.s1Checked) { e.preventDefault(); return; }
+                    e.dataTransfer.setData('text/plain', item.id);
+                    sfxClick();
+                });
+
+                // Tap/Click event (Hỗ trợ màn hình cảm ứng / bảng tương tác)
+                tag.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (state.s1Checked) return;
+                    sfxClick();
+                    if (state.selectedTapItem === tag) {
+                        tag.classList.remove('selected-tap');
+                        state.selectedTapItem = null;
+                    } else {
+                        if (state.selectedTapItem) state.selectedTapItem.classList.remove('selected-tap');
+                        tag.classList.add('selected-tap');
+                        state.selectedTapItem = tag;
+                    }
+                });
+
+                pool.appendChild(tag);
+            });
+        }
+
+        function resetStage1() {
+            if (state.s1Checked) return;
+            sfxClick();
+            initStage1();
+        }
+
+        function allowDrop(e) {
+            e.preventDefault();
+            if (!state.s1Checked) e.currentTarget.classList.add('drag-over');
+        }
+
+        function leaveDrop(e) {
+            e.currentTarget.classList.remove('drag-over');
+        }
+
+        function handleDrop(e, targetGroup) {
+            e.preventDefault();
+            e.currentTarget.classList.remove('drag-over');
+            if (state.s1Checked) return;
+            const id = e.dataTransfer.getData('text/plain');
+            const el = document.getElementById(id);
+            if (el) {
+                sfxClick();
+                document.getElementById(`list-${targetGroup}`).appendChild(el);
+                if (state.selectedTapItem) {
+                    state.selectedTapItem.classList.remove('selected-tap');
+                    state.selectedTapItem = null;
+                }
+            }
+        }
+
+        function handleZoneTap(targetGroup) {
+            if (state.s1Checked || !state.selectedTapItem) return;
+            sfxClick();
+            document.getElementById(`list-${targetGroup}`).appendChild(state.selectedTapItem);
+            state.selectedTapItem.classList.remove('selected-tap');
+            state.selectedTapItem = null;
+        }
+
+        function checkStage1() {
+            if (state.s1Checked) return;
+            const poolCount = document.getElementById('s1-pool').children.length;
+            if (poolCount > 0) {
+                sfxWrong();
+                showAlert("Chưa xếp hết thẻ!", `Vẫn còn ${poolCount} thẻ chất chưa được phân loại. Em hãy xếp hết vào 2 nhóm nhé!`, "⚠️");
+                return;
+            }
+
+            state.s1Checked = true;
+            let correctCount = 0;
+
+            // Kiểm tra cột Đơn chất
+            Array.from(document.getElementById('list-don-chat').children).forEach(el => {
+                el.draggable = false;
+                if (el.dataset.group === 'don-chat') {
+                    correctCount++;
+                    el.className = "bg-emerald-100 border-2 border-emerald-500 text-emerald-900 font-extrabold px-4 py-2 rounded-2xl text-base flex items-center gap-2";
+                    el.innerHTML += ' <i class="fa-solid fa-circle-check text-emerald-600"></i>';
+                } else {
+                    el.className = "bg-rose-100 border-2 border-rose-500 text-rose-900 font-extrabold px-4 py-2 rounded-2xl text-base flex items-center gap-2";
+                    el.innerHTML += ' <i class="fa-solid fa-circle-xmark text-rose-600"></i>';
+                }
+            });
+
+            // Kiểm tra cột Hợp chất
+            Array.from(document.getElementById('list-hop-chat').children).forEach(el => {
+                el.draggable = false;
+                if (el.dataset.group === 'hop-chat') {
+                    correctCount++;
+                    el.className = "bg-emerald-100 border-2 border-emerald-500 text-emerald-900 font-extrabold px-4 py-2 rounded-2xl text-base flex items-center gap-2";
+                    el.innerHTML += ' <i class="fa-solid fa-circle-check text-emerald-600"></i>';
+                } else {
+                    el.className = "bg-rose-100 border-2 border-rose-500 text-rose-900 font-extrabold px-4 py-2 rounded-2xl text-base flex items-center gap-2";
+                    el.innerHTML += ' <i class="fa-solid fa-circle-xmark text-rose-600"></i>';
+                }
+            });
+
+            addScore(correctCount); // Tối đa 10 điểm (1 điểm/thẻ đúng)
+            if (correctCount >= 8) {
+                sfxCorrect();
+                launchConfetti(50);
+            } else {
+                sfxClick();
+            }
+
+            document.getElementById('btn-check-s1').disabled = true;
+            document.getElementById('btn-check-s1').classList.add('opacity-50');
+
+            setTimeout(() => {
+                openGateQuestion(
+                    "Đơn chất tạo nên từ mấy nguyên tố hóa học?",
+                    ["1 nguyên tố hóa học", "2 nguyên tố hóa học", "Từ 2 nguyên tố trở lên"],
+                    0,
+                    () => {
+                        initStage2();
+                        showScreen('screen-stage-2');
+                    }
+                );
+            }, 1200);
+        }
+
+        // ================= 6. CÂU HỎI PHỤ MỞ KHÓA CHẶNG =================
+        function openGateQuestion(questionText, options, correctIdx, onUnlockCallback) {
+            const modal = document.getElementById('gate-modal');
+            const box = document.getElementById('gate-box');
+            document.getElementById('gate-question').innerText = questionText;
+            const fb = document.getElementById('gate-feedback');
+            fb.classList.add('hidden');
+
+            const optsContainer = document.getElementById('gate-options');
+            optsContainer.innerHTML = '';
+
+            options.forEach((opt, idx) => {
+                const btn = document.createElement('button');
+                btn.className = "w-full py-3.5 px-5 rounded-2xl border-2 border-sky-200 bg-sky-50 hover:bg-sky-100 font-extrabold text-slate-800 text-lg transition";
+                btn.innerText = opt;
+                btn.onclick = () => {
+                    if (idx === correctIdx) {
+                        sfxCorrect();
+                        btn.className = "w-full py-3.5 px-5 rounded-2xl border-2 border-emerald-500 bg-emerald-100 font-black text-emerald-800 text-lg";
+                        fb.innerText = "Chính xác! Mở khóa chặng tiếp theo!";
+                        fb.className = "text-base font-extrabold text-emerald-600 mt-3";
+                        fb.classList.remove('hidden');
+                        setTimeout(() => {
+                            modal.classList.add('hidden');
+                            onUnlockCallback();
+                        }, 800);
+                    } else {
+                        sfxWrong();
+                        box.classList.add('shake');
+                        setTimeout(() => box.classList.remove('shake'), 400);
+                        btn.classList.add('bg-rose-100', 'border-rose-400', 'text-rose-700');
+                        fb.innerText = "Chưa đúng rồi, em chọn lại nhé!";
+                        fb.className = "text-sm font-bold text-rose-600 mt-2";
+                        fb.classList.remove('hidden');
+                    }
+                };
+                optsContainer.appendChild(btn);
+            });
+
+            modal.classList.remove('hidden');
+        }
+
+        // ================= 7. CHẶNG 2: NHẬN ĐỊNH ĐÚNG / SAI =================
+        function initStage2() {
+            const container = document.getElementById('s2-list');
+            container.innerHTML = '';
+
+            stage2Statements.forEach((st) => {
+                const row = document.createElement('div');
+                row.id = `s2-row-${st.id}`;
+                row.className = "bg-white p-4 rounded-2xl border-2 border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition";
+                row.innerHTML = `
+                    <div class="flex items-start gap-3">
+                        <span class="bg-amber-100 text-amber-800 font-black w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-sm">${st.id}</span>
+                        <p class="font-bold text-slate-800 text-base">${st.text}</p>
+                    </div>
+                    <div class="flex items-center gap-3 shrink-0 self-end sm:self-center">
+                        <label class="cursor-pointer">
+                            <input type="radio" name="s2_q_${st.id}" value="true" class="peer hidden" onchange="sfxClick()">
+                            <span class="px-5 py-2 rounded-xl border-2 border-slate-200 font-black text-slate-500 peer-checked:bg-emerald-500 peer-checked:border-emerald-500 peer-checked:text-white transition inline-block">Đ</span>
+                        </label>
+                        <label class="cursor-pointer">
+                            <input type="radio" name="s2_q_${st.id}" value="false" class="peer hidden" onchange="sfxClick()">
+                            <span class="px-5 py-2 rounded-xl border-2 border-slate-200 font-black text-slate-500 peer-checked:bg-rose-500 peer-checked:border-rose-500 peer-checked:text-white transition inline-block">S</span>
+                        </label>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function checkStage2() {
+            if (state.s2Checked) return;
+
+            // Kiểm tra đã chọn đủ 10 câu chưa
+            for (let st of stage2Statements) {
+                const checked = document.querySelector(`input[name="s2_q_${st.id}"]:checked`);
+                if (!checked) {
+                    sfxWrong();
+                    showAlert("Chưa hoàn thành!", `Em hãy chọn Đúng (Đ) hoặc Sai (S) cho nhận định số ${st.id} nhé!`, "📝");
+                    return;
+                }
+            }
+
+            state.s2Checked = true;
+            let correctCount = 0;
+
+            stage2Statements.forEach(st => {
+                const row = document.getElementById(`s2-row-${st.id}`);
+                const selectedVal = document.querySelector(`input[name="s2_q_${st.id}"]:checked`).value === 'true';
+                
+                // Khóa radio
+                document.querySelectorAll(`input[name="s2_q_${st.id}"]`).forEach(inp => inp.disabled = true);
+
+                if (selectedVal === st.ans) {
+                    correctCount++;
+                    row.classList.remove('border-slate-200');
+                    row.classList.add('border-emerald-500', 'bg-emerald-50/70');
+                } else {
+                    row.classList.remove('border-slate-200');
+                    row.classList.add('border-rose-500', 'bg-rose-50/70');
+                }
+            });
+
+            addScore(correctCount); // 1 điểm/nhận định đúng -> tối đa 10 điểm
+            if (correctCount >= 8) {
+                sfxCorrect();
+                launchConfetti(50);
+            }
+
+            document.getElementById('btn-check-s2').disabled = true;
+            document.getElementById('btn-check-s2').classList.add('opacity-50');
+
+            setTimeout(() => {
+                openGateQuestion(
+                    "Oxygen được tạo nên từ nguyên tố hóa học có kí hiệu nào?",
+                    ["O", "Ox", "O₂"],
+                    0,
+                    () => {
+                        initStage3();
+                        showScreen('screen-stage-3');
+                    }
+                );
+            }, 1300);
+        }
+
+        // ================= 8. CHẶNG 3: GHÉP NỐI TỪ KHÓA =================
+        function initStage3() {
+            const container = document.getElementById('s3-pairs');
+            container.innerHTML = '';
+
+            // Xáo trộn cột B để học sinh chọn ghép
+            const shuffledRight = [...stage3Pairs].sort(() => Math.random() - 0.5);
+
+            stage3Pairs.forEach((pair) => {
+                const row = document.createElement('div');
+                row.id = `s3-row-${pair.id}`;
+                row.className = "bg-white p-4 rounded-2xl border-2 border-purple-200 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-center";
+
+                let optionsHtml = `<option value="" disabled selected>-- Chọn nội dung ghép nối ở Cột B --</option>`;
+                shuffledRight.forEach(r => {
+                    optionsHtml += `<option value="${r.rightId}">${r.rightText}</option>`;
+                });
+
+                row.innerHTML = `
+                    <div class="md:col-span-5 flex items-center gap-3">
+                        <span class="bg-purple-600 text-white font-black w-8 h-8 rounded-xl flex items-center justify-center shrink-0 text-sm">${pair.id}</span>
+                        <span class="font-extrabold text-slate-800 text-base">${pair.left}</span>
+                    </div>
+                    <div class="md:col-span-1 text-center text-purple-400 hidden md:block">
+                        <i class="fa-solid fa-arrow-right-long text-xl"></i>
+                    </div>
+                    <div class="md:col-span-6">
+                        <select id="s3-select-${pair.id}" onchange="sfxClick()" class="w-full p-3 rounded-xl border-2 border-purple-200 bg-purple-50/50 font-bold text-slate-800 focus:border-purple-500 focus:outline-none">
+                            ${optionsHtml}
+                        </select>
+                    </div>
+                `;
+                container.appendChild(row);
+            });
+        }
+
+        function checkStage3() {
+            if (state.s3Checked) return;
+
+            for (let pair of stage3Pairs) {
+                const val = document.getElementById(`s3-select-${pair.id}`).value;
+                if (!val) {
+                    sfxWrong();
+                    showAlert("Chưa ghép đủ!", `Em hãy chọn phương án ghép nối cho dòng số ${pair.id} nhé!`, "🧩");
+                    return;
+                }
+            }
+
+            state.s3Checked = true;
+            let correctCount = 0;
+
+            stage3Pairs.forEach(pair => {
+                const selectEl = document.getElementById(`s3-select-${pair.id}`);
+                const row = document.getElementById(`s3-row-${pair.id}`);
+                selectEl.disabled = true;
+
+                if (selectEl.value === pair.rightId) {
+                    correctCount++;
+                    row.classList.remove('border-purple-200');
+                    row.classList.add('border-emerald-500', 'bg-emerald-50');
+                } else {
+                    row.classList.remove('border-purple-200');
+                    row.classList.add('border-rose-500', 'bg-rose-50');
+                }
+            });
+
+            // Tính điểm chặng 3: 1 điểm/cặp đúng + 4 điểm thưởng từ khóa nếu đúng hết = tối đa 10 điểm
+            let bonus = (correctCount === stage3Pairs.length) ? 4 : 0;
+            addScore(correctCount + bonus);
+
+            // Hiển thị từ khóa bí mật "HIỂU BIẾT"
+            const kwBox = document.getElementById('secret-keyword-box');
+            const lettersDiv = document.getElementById('keyword-letters');
+            lettersDiv.innerHTML = '';
+            const keywordChars = ['H', 'I', 'Ể', 'U', ' ', 'B', 'I', 'Ế', 'T'];
+            keywordChars.forEach(ch => {
+                if (ch === ' ') {
+                    lettersDiv.innerHTML += `<div class="w-4"></div>`;
+                } else {
+                    lettersDiv.innerHTML += `<span class="w-11 h-12 bg-gradient-to-b from-amber-400 to-orange-500 text-white font-black text-2xl rounded-xl shadow-md flex items-center justify-center border-2 border-white">${ch}</span>`;
+                }
+            });
+            kwBox.classList.remove('hidden');
+
+            sfxVictory();
+            launchConfetti(100);
+
+            document.getElementById('btn-check-s3').classList.add('hidden');
+            document.getElementById('btn-finish-game').classList.remove('hidden');
+        }
+
+        // ================= 9. KẾT THÚC & BẢNG XẾP HẠNG =================
+        function finishGame(isTimeout = false) {
+            stopTimer();
+            const timeUsed = 300 - state.timeLeft;
+
+            if (state.isPlaying) {
+                leaderboard.push({
+                    name: state.teamName,
+                    score: state.score,
+                    timeSec: timeUsed
+                });
+                state.isPlaying = false;
+            }
+
+            document.getElementById('top-bar').classList.add('hidden');
+            document.getElementById('current-run-summary').classList.remove('hidden');
+            document.getElementById('res-team-name').innerText = state.teamName;
+            document.getElementById('res-score').innerText = `${state.score} / 30`;
+            document.getElementById('res-time').innerText = formatSeconds(timeUsed);
+
+            let title = "Nhà Khoa Học Triển Vọng";
+            if (state.score >= 27) title = "Siêu Sao Hóa Học 🏆";
+            else if (state.score >= 20) title = "Chuyên Gia Phân Loại 🌟";
+            document.getElementById('res-rank-title').innerText = title;
+
+            if (!isTimeout) {
+                sfxVictory();
+                launchConfetti(120);
+            }
+
+            renderLeaderboardTable();
+            showScreen('screen-leaderboard');
+        }
+
+        function showLeaderboard() {
+            sfxClick();
+            document.getElementById('current-run-summary').classList.add('hidden');
+            renderLeaderboardTable();
+            showScreen('screen-leaderboard');
+        }
+
+        function renderLeaderboardTable() {
+            const tbody = document.getElementById('leaderboard-body');
+            tbody.innerHTML = '';
+
+            if (leaderboard.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="py-8 text-center text-slate-400 font-semibold">Chưa có dữ liệu thi đấu. Hãy bắt đầu lượt chơi đầu tiên!</td></tr>`;
+                return;
+            }
+
+            // Sắp xếp: Điểm cao hơn xếp trước; nếu bằng điểm thì thời gian ít hơn xếp trước
+            const sorted = [...leaderboard].sort((a, b) => {
+                if (b.score !== a.score) return b.score - a.score;
+                return a.timeSec - b.timeSec;
+            });
+
+            sorted.forEach((entry, index) => {
+                let rankBadge = `<span class="text-slate-500">#${index + 1}</span>`;
+                let rowBg = "hover:bg-sky-50/50";
+                if (index === 0) {
+                    rankBadge = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-amber-400 text-white font-black shadow">1</span>`;
+                    rowBg = "bg-amber-50/60";
+                } else if (index === 1) {
+                    rankBadge = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-slate-300 text-slate-800 font-black">2</span>`;
+                } else if (index === 2) {
+                    rankBadge = `<span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-orange-300 text-orange-900 font-black">3</span>`;
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = rowBg;
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4 text-center">${rankBadge}</td>
+                    <td class="py-3.5 px-4 font-extrabold text-slate-800">${entry.name}</td>
+                    <td class="py-3.5 px-4 text-center text-emerald-600 font-black text-lg">${entry.score} điểm</td>
+                    <td class="py-3.5 px-4 text-center text-sky-700">${formatSeconds(entry.timeSec)}</td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        function clearLeaderboard() {
+            sfxClick();
+            leaderboard = [];
+            renderLeaderboardTable();
+        }
+
+        // ================= 10. MODAL THÔNG BÁO =================
+        let alertCallback = null;
+        function showAlert(title, msg, icon = "💡", callback = null) {
+            document.getElementById('alert-title').innerText = title;
+            document.getElementById('alert-msg').innerText = msg;
+            document.getElementById('alert-icon').innerText = icon;
+            alertCallback = callback;
+            document.getElementById('alert-modal').classList.remove('hidden');
+        }
+
+        function closeAlert() {
+            sfxClick();
+            document.getElementById('alert-modal').classList.add('hidden');
+            if (alertCallback) {
+                const cb = alertCallback;
+                alertCallback = null;
+                cb();
+            }
+        }
+    </script>
+</body>
+</html>
